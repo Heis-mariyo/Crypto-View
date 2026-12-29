@@ -1,10 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
-import 'dart:convert';
-import 'package:shimmer/shimmer.dart';
 import 'package:provider/provider.dart';
+import '../effects/loading_skeleton.dart';
+import '../models/crypto_models.dart';
 import '../providers/favorites_provider.dart';
+import '../providers/market_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/coin_list_row.dart';
+import '../widgets/responsive_layout.dart';
+import '../widgets/state_views.dart';
 import 'coin_detail_screen.dart';
+
+enum _MarketFilter { all, gainers, losers }
 
 class HomeCryptoApp extends StatefulWidget {
   const HomeCryptoApp({super.key});
@@ -14,15 +20,11 @@ class HomeCryptoApp extends StatefulWidget {
 }
 
 class _HomeCryptoAppState extends State<HomeCryptoApp> {
-  late Future<List<dynamic>> cryptoData;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
-
-  @override
-  void initState() {
-    super.initState();
-    cryptoData = fetchCoins();
-  }
+  MarketSortField _sortField = MarketSortField.rank;
+  bool _sortAscending = true;
+  _MarketFilter _filter = _MarketFilter.all;
 
   @override
   void dispose() {
@@ -30,335 +32,498 @@ class _HomeCryptoAppState extends State<HomeCryptoApp> {
     super.dispose();
   }
 
-  Future<List<dynamic>> fetchCoins() async {
-    try {
-      final response = await http.get(
-        Uri.parse(
-          'https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=20&page=1&sparkline=false&price_change_percentage=24h',
-        ),
-      );
-
-      debugPrint("Status: ${response.statusCode}");
-      debugPrint("Body: ${response.body}");
-
-      if (response.statusCode == 200) {
-        final List<dynamic> responseData = json.decode(response.body);
-
-        return responseData.map((coin) {
-          final currentPrice = (coin['current_price'] as num?)?.toDouble() ?? 0.0;
-          final percentChange =
-              (coin['price_change_percentage_24h'] as num?)?.toDouble() ?? 0.0;
-          final marketCap = (coin['market_cap'] as num?)?.toDouble() ?? 0.0;
-          final volume24h = (coin['total_volume'] as num?)?.toDouble() ?? 0.0;
-
-          return {
-            'symbol': (coin['symbol'] ?? '').toString().toUpperCase(),
-            'name': coin['name'] ?? 'Unknown',
-            'image': (coin['image'] ?? '').toString(),
-            'quote': {
-              'USD': {
-                'price': currentPrice,
-                'percent_change_24h': percentChange,
-                'market_cap': marketCap,
-                'volume_24h': volume24h,
-              },
-            },
-          };
-        }).toList();
-      } else {
-        debugPrint("API Error Response: ${response.body}");
-        throw Exception('Request failed with status ${response.statusCode}');
-      }
-    } catch (e) {
-      debugPrint("Network error: $e");
-      throw Exception(
-        'Unable to load cryptocurrency data. Check your internet connection and try again.',
-      );
+  Future<void> _refresh() async {
+    final market = context.read<MarketProvider>();
+    final favorites = context.read<FavoritesProvider>();
+    await market.loadMarketData(forceRefresh: true);
+    if (mounted && market.coins.isNotEmpty) {
+      favorites.syncWithMarkets(market.coins);
     }
   }
 
-  Widget _buildLoadingSkeleton() {
-    return Shimmer.fromColors(
-      baseColor: Colors.grey.shade900,
-      highlightColor: Colors.grey.shade800,
-      child: ListView.builder(
-        itemCount: 8,
-        itemBuilder: (context, index) {
-          return ListTile(
-            leading: const CircleAvatar(backgroundColor: Colors.white),
-            title: Container(
-              height: 12.0,
-              width: 100.0,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4.0),
-              ),
-            ),
-            subtitle: Container(
-              margin: const EdgeInsets.only(top: 8.0),
-              height: 10.0,
-              width: 60.0,
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(4.0),
-              ),
-            ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Container(height: 12.0, width: 60.0, color: Colors.white),
-                const SizedBox(height: 8.0),
-                Container(height: 10.0, width: 40.0, color: Colors.white),
-              ],
-            ),
-          );
-        },
-      ),
-    );
+  List<CryptoCoin> _applyQueryAndSort(List<CryptoCoin> input) {
+    Iterable<CryptoCoin> result = input;
+
+    if (_searchQuery.isNotEmpty) {
+      result = result.where((c) =>
+          c.symbol.toLowerCase().contains(_searchQuery) ||
+          c.name.toLowerCase().contains(_searchQuery));
+    }
+
+    switch (_filter) {
+      case _MarketFilter.all:
+        break;
+      case _MarketFilter.gainers:
+        result = result.where((c) => c.percentChange24h >= 0);
+      case _MarketFilter.losers:
+        result = result.where((c) => c.percentChange24h < 0);
+    }
+
+    final list = result.toList();
+    list.sort((a, b) {
+      int cmp;
+      switch (_sortField) {
+        case MarketSortField.rank:
+          cmp = (a.marketCapRank ?? 9999).compareTo(b.marketCapRank ?? 9999);
+        case MarketSortField.price:
+          cmp = a.price.compareTo(b.price);
+        case MarketSortField.change24h:
+          cmp = a.percentChange24h.compareTo(b.percentChange24h);
+        case MarketSortField.marketCap:
+          cmp = a.marketCap.compareTo(b.marketCap);
+      }
+      return _sortAscending ? cmp : -cmp;
+    });
+
+    return list;
+  }
+
+  void _onSortSelected(MarketSortField field) {
+    setState(() {
+      if (_sortField == field) {
+        _sortAscending = !_sortAscending;
+      } else {
+        _sortField = field;
+        _sortAscending = field == MarketSortField.rank;
+      }
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: appBar(),
-      body: searchBar(),
-    );
-  }
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        bottom: false,
+        child: Consumer<MarketProvider>(
+          builder: (context, market, _) {
+            final filteredCoins = _applyQueryAndSort(market.coins);
 
-  AppBar appBar() {
-    return AppBar(
-      backgroundColor: Colors.black,
-      title: Text(
-        'Crypto View',
-        style: TextStyle(
-          color: Colors.white,
-          fontSize: 28.0,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      actions: [
-        IconButton(
-          icon: Icon(Icons.loop_rounded, color: Colors.orange),
-          onPressed: () {
-            setState(() {
-              cryptoData = fetchCoins();
-            });
-          },
-        ),
-        IconButton(
-          icon: Icon(Icons.swap_vert, color: Colors.orange),
-          onPressed: () {},
-        ),
-      ],
-    );
-  }
-
-  Column searchBar() {
-    return Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: Container(
-            padding: const EdgeInsets.only(left: 15.0) ,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade900,
-              borderRadius: BorderRadius.circular(24.0),
-            ),
-            child: TextField(
-              controller: _searchController,
-              style: const TextStyle(color: Colors.white),
-              decoration: InputDecoration(
-                icon: const Icon(Icons.search, color: Colors.grey),
-                hintText: 'Search cryptocurrencies...',
-                hintStyle: const TextStyle(color: Colors.grey),
-                border: InputBorder.none,
-                suffixIcon: _searchQuery.isEmpty
-                    ? null
-                    : IconButton(
-                        icon: const Icon(Icons.close, color: Colors.grey),
-                        onPressed: () {
+            return Column(
+              children: [
+                _MarketsHeader(
+                  totalAssets: market.coins.length,
+                  isLoading: market.isLoading,
+                  onRefresh: _refresh,
+                ),
+                ResponsiveContainer(
+                  child: Column(
+                    children: [
+                      _SearchField(
+                        controller: _searchController,
+                        query: _searchQuery,
+                        onChanged: (val) {
+                          setState(() => _searchQuery = val.trim().toLowerCase());
+                        },
+                        onClear: () {
                           _searchController.clear();
-                          setState(() {
-                            _searchQuery = '';
-                          });
+                          setState(() => _searchQuery = '');
                         },
                       ),
-              ),
-              onChanged: (value) {
-                setState(() {
-                  _searchQuery = value.trim().toLowerCase();
-                });
-              },
-            ),
-          ),
+                      const SizedBox(height: 12),
+                      _FilterAndSortBar(
+                        filter: _filter,
+                        sortField: _sortField,
+                        sortAscending: _sortAscending,
+                        onFilterChanged: (f) => setState(() => _filter = f),
+                        onSortChanged: _onSortSelected,
+                      ),
+                      const SizedBox(height: 8),
+                      if (ResponsiveBreakpoints.of(context) != ScreenSize.mobile)
+                        const _DesktopTableHeader(),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: _buildBody(market, filteredCoins),
+                ),
+              ],
+            );
+          },
         ),
-        coinList(),
-      ],
-    );
-  }
-
-  Expanded coinList() {
-    return Expanded(
-      child: FutureBuilder<List<dynamic>>(
-        future: cryptoData,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return _buildLoadingSkeleton();
-          } else if (snapshot.hasError) {
-            return Center(
-              child: Text(
-                'Error: ${snapshot.error}',
-                style: const TextStyle(color: Colors.red),
-              ),
-            );
-          } else if (!snapshot.hasData ||
-              snapshot.data == null ||
-              snapshot.data!.isEmpty) {
-            return const Center(
-              child: Text(
-                'No data found',
-                style: TextStyle(color: Colors.white),
-              ),
-            );
-          }
-
-          final coins = snapshot.data!;
-          final filteredCoins = _searchQuery.isEmpty
-              ? coins
-              : coins.where((coin) {
-                  final symbol =
-                      (coin['symbol'] ?? '').toString().toLowerCase();
-                  final name = (coin['name'] ?? '').toString().toLowerCase();
-                  return symbol.contains(_searchQuery) ||
-                      name.contains(_searchQuery);
-                }).toList();
-
-          if (filteredCoins.isEmpty) {
-            return const Center(
-              child: Text(
-                'No matching cryptocurrencies',
-                style: TextStyle(color: Colors.white70),
-              ),
-            );
-          }
-
-          return ListView.separated(
-            itemCount: filteredCoins.length,
-            padding: const EdgeInsets.symmetric(horizontal: 8.0),
-            separatorBuilder: (context, index) =>
-                const Divider(color: Colors.white10),
-            itemBuilder: (context, index) {
-              final coin = filteredCoins[index];
-              final quote = coin['quote']['USD'];
-              final double price = quote['price'];
-              final double percentChange = quote['percent_change_24h'];
-              final String symbol = (coin['symbol'] ?? '--').toString();
-              final String imageUrl = (coin['image'] ?? '').toString();
-
-              return ListTile(
-                onTap: () {
-                  Navigator.push(
-                    context, 
-                    MaterialPageRoute(
-                      builder: (context) => CoinDetailScreen(coin: coin),
-                    )
-                  );
-                },
-                leading: _buildCoinAvatar(symbol: symbol, imageUrl: imageUrl),
-                title: Row(
-                  children: [
-                    Text(
-                      coin['symbol'],
-                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(width: 4),
-                    // The Star Icon that listens to the Provider
-                    Consumer<FavoritesProvider>(
-                      builder: (context, favorites, child) {
-                        final isFav = favorites.isFavorite(coin);
-                        return GestureDetector(
-                          onTap: () => favorites.toggleFavorite(coin),
-                          child: Icon(
-                            isFav ? Icons.star : Icons.star_border,
-                            color: isFav ? Colors.orange : Colors.grey,
-                            size: 18,
-                          ),
-                        );
-                      },
-                    ),
-                  ],
-                ),
-                subtitle: Text(
-                  coin['name'],
-                  style: const TextStyle(color: Colors.grey),
-                ),
-                trailing: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      '\$${price.toStringAsFixed(2)}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      '${percentChange >= 0 ? "+" : ""}${percentChange.toStringAsFixed(2)}%',
-                      style: TextStyle(
-                        color: percentChange >= 0 ? Colors.green : Colors.red,
-                        fontSize: 12.0,
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          );
-        },
       ),
     );
   }
 
-  Widget _buildCoinAvatar({
-    required String symbol,
-    required String imageUrl,
-    double radius = 20,
-  }) {
-    final avatarLabel = symbol.isNotEmpty ? symbol[0] : '?';
-    final hasLogo = imageUrl.isNotEmpty;
+  Widget _buildBody(MarketProvider market, List<CryptoCoin> filteredCoins) {
+    if (market.isLoading && market.coins.isEmpty) {
+      return const ResponsiveContainer(child: MarketListSkeleton());
+    }
 
-    if (!hasLogo) {
-      return CircleAvatar(
-        radius: radius,
-        backgroundColor: Colors.grey.shade800,
-        child: Text(
-          avatarLabel,
-          style: const TextStyle(color: Colors.orange),
-        ),
+    if (market.errorMessage != null && market.coins.isEmpty) {
+      return ErrorStateView(
+        message: market.errorMessage!,
+        onRetry: _refresh,
       );
     }
 
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: Colors.grey.shade800,
-      child: ClipOval(
-        child: Image.network(
-          imageUrl,
-          width: radius * 2,
-          height: radius * 2,
-          fit: BoxFit.cover,
-          errorBuilder: (context, error, stackTrace) {
-            return Center(
-              child: Text(
-                avatarLabel,
-                style: const TextStyle(color: Colors.orange),
-              ),
+    if (filteredCoins.isEmpty) {
+      return EmptyStateView(
+        icon: Icons.search_off_rounded,
+        title: 'No Matching Assets',
+        subtitle: 'Try another symbol, name, or reset your active filters.',
+        actionLabel: 'Reset Filters',
+        onAction: () {
+          _searchController.clear();
+          setState(() {
+            _searchQuery = '';
+            _filter = _MarketFilter.all;
+            _sortField = MarketSortField.rank;
+            _sortAscending = true;
+          });
+        },
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      color: AppColors.accent,
+      backgroundColor: AppColors.surfaceElevated,
+      child: ResponsiveContainer(
+        child: ListView.separated(
+          padding: const EdgeInsets.only(top: 4, bottom: 112),
+          itemCount: filteredCoins.length,
+          separatorBuilder: (_, _) => const Divider(
+            height: 1,
+            indent: 12,
+            endIndent: 12,
+            color: AppColors.divider,
+          ),
+          itemBuilder: (context, index) {
+            final coin = filteredCoins[index];
+            return CoinListRow(
+              coin: coin,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => CoinDetailScreen(coin: coin),
+                  ),
+                );
+              },
             );
           },
         ),
+      ),
+    );
+  }
+}
+
+class _MarketsHeader extends StatelessWidget {
+  final int totalAssets;
+  final bool isLoading;
+  final VoidCallback onRefresh;
+
+  const _MarketsHeader({
+    required this.totalAssets,
+    required this.isLoading,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ResponsiveContainer(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+      child: Row(
+        children: [
+          const Text('Markets', style: AppTypography.headline),
+          if (totalAssets > 0) ...[
+            const SizedBox(width: 10),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Text(
+                '$totalAssets assets',
+                style: AppTypography.micro.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          ],
+          const Spacer(),
+          IconButton(
+            onPressed: isLoading ? null : onRefresh,
+            tooltip: 'Refresh prices',
+            style: IconButton.styleFrom(
+              backgroundColor: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: AppColors.border),
+              ),
+            ),
+            icon: isLoading
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.accent,
+                    ),
+                  )
+                : const Icon(
+                    Icons.refresh_rounded,
+                    color: AppColors.textPrimary,
+                    size: 20,
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SearchField extends StatelessWidget {
+  final TextEditingController controller;
+  final String query;
+  final ValueChanged<String> onChanged;
+  final VoidCallback onClear;
+
+  const _SearchField({
+    required this.controller,
+    required this.query,
+    required this.onChanged,
+    required this.onClear,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TextField(
+      controller: controller,
+      onChanged: onChanged,
+      style: AppTypography.body,
+      cursorColor: AppColors.accent,
+      decoration: InputDecoration(
+        filled: true,
+        fillColor: AppColors.surface,
+        hintText: 'Search by coin name or ticker...',
+        hintStyle: AppTypography.body.copyWith(color: AppColors.textMuted),
+        prefixIcon: const Icon(
+          Icons.search_rounded,
+          color: AppColors.textSecondary,
+          size: 20,
+        ),
+        suffixIcon: query.isEmpty
+            ? null
+            : IconButton(
+                icon: const Icon(
+                  Icons.close_rounded,
+                  color: AppColors.textSecondary,
+                  size: 18,
+                ),
+                onPressed: onClear,
+              ),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.border),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.4),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterAndSortBar extends StatelessWidget {
+  final _MarketFilter filter;
+  final MarketSortField sortField;
+  final bool sortAscending;
+  final ValueChanged<_MarketFilter> onFilterChanged;
+  final ValueChanged<MarketSortField> onSortChanged;
+
+  const _FilterAndSortBar({
+    required this.filter,
+    required this.sortField,
+    required this.sortAscending,
+    required this.onFilterChanged,
+    required this.onSortChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 36,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          _FilterPill(
+            label: 'All',
+            selected: filter == _MarketFilter.all,
+            onTap: () => onFilterChanged(_MarketFilter.all),
+          ),
+          const SizedBox(width: 8),
+          _FilterPill(
+            label: 'Gainers',
+            selected: filter == _MarketFilter.gainers,
+            onTap: () => onFilterChanged(_MarketFilter.gainers),
+          ),
+          const SizedBox(width: 8),
+          _FilterPill(
+            label: 'Losers',
+            selected: filter == _MarketFilter.losers,
+            onTap: () => onFilterChanged(_MarketFilter.losers),
+          ),
+          const SizedBox(width: 14),
+          Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 6), color: AppColors.divider),
+          const SizedBox(width: 14),
+          for (final field in MarketSortField.values) ...[
+            _SortPill(
+              label: field.label,
+              selected: sortField == field,
+              ascending: sortAscending,
+              onTap: () => onSortChanged(field),
+            ),
+            const SizedBox(width: 8),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.accentSoft : AppColors.surfaceSubtle,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? AppColors.borderAccent : AppColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppColors.accent : AppColors.textSecondary,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SortPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final bool ascending;
+  final VoidCallback onTap;
+
+  const _SortPill({
+    required this.label,
+    required this.selected,
+    required this.ascending,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.surfaceElevated : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? AppColors.borderStrong : AppColors.border,
+          ),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            if (selected) ...[
+              const SizedBox(width: 4),
+              Icon(
+                ascending
+                    ? Icons.arrow_upward_rounded
+                    : Icons.arrow_downward_rounded,
+                size: 13,
+                color: AppColors.accent,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DesktopTableHeader extends StatelessWidget {
+  const _DesktopTableHeader();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDesktop = ResponsiveBreakpoints.isDesktop(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 8, 52, 6),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 32,
+            child: Text('#', style: AppTypography.micro),
+          ),
+          const Expanded(
+            flex: 3,
+            child: Text('ASSET', style: AppTypography.micro),
+          ),
+          const SizedBox(
+            width: 84,
+            child: Text('7D TREND', textAlign: TextAlign.center, style: AppTypography.micro),
+          ),
+          const SizedBox(width: 16),
+          const Expanded(
+            flex: 2,
+            child: Text('MARKET CAP', textAlign: TextAlign.right, style: AppTypography.micro),
+          ),
+          if (isDesktop) ...[
+            const SizedBox(width: 16),
+            const Expanded(
+              flex: 2,
+              child: Text('24H VOLUME', textAlign: TextAlign.right, style: AppTypography.micro),
+            ),
+          ],
+          const SizedBox(width: 14),
+          const Expanded(
+            flex: 2,
+            child: Text('PRICE / 24H', textAlign: TextAlign.right, style: AppTypography.micro),
+          ),
+        ],
       ),
     );
   }

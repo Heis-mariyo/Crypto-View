@@ -1,12 +1,28 @@
 import 'package:crypto_app/providers/favorites_provider.dart';
+import 'package:crypto_app/providers/market_provider.dart';
 import 'package:crypto_app/screens/main_screen.dart';
+import 'package:crypto_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: AppColors.background,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+
   runApp(
-    ChangeNotifierProvider(
-      create: (context) => FavoritesProvider(),
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => FavoritesProvider()),
+        ChangeNotifierProvider(create: (_) => MarketProvider()),
+      ],
       child: const CryptoApp(),
     ),
   );
@@ -19,8 +35,8 @@ class CryptoApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'CryptoApp',
-      theme: ThemeData.dark(),
+      title: 'Crypto View',
+      theme: AppTheme.darkTheme,
       home: const MainScreen(),
     );
   }
