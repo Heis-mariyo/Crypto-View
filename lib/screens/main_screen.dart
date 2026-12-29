@@ -5,7 +5,7 @@ import 'package:crypto_app/screens/favorites_crypto_app.dart';
 import 'package:crypto_app/screens/home_crypto_app.dart';
 import 'package:crypto_app/theme/app_theme.dart';
 import 'package:crypto_app/widgets/floating_nav_bar.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 class MainScreen extends StatefulWidget {
@@ -83,13 +83,9 @@ class _MainScreenState extends State<MainScreen> {
               });
             },
             children: [
-              DashboardScreen(
-                onOpenMarkets: () => _navigateToTab(1),
-              ),
+              DashboardScreen(onOpenMarkets: () => _navigateToTab(1)),
               const HomeCryptoApp(),
-              FavoritesCryptoApp(
-                onExploreMarkets: () => _navigateToTab(1),
-              ),
+              FavoritesCryptoApp(onExploreMarkets: () => _navigateToTab(1)),
             ],
           ),
           Positioned(

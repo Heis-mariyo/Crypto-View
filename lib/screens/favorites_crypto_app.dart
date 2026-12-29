@@ -3,7 +3,7 @@ import 'package:crypto_app/theme/app_theme.dart';
 import 'package:crypto_app/widgets/coin_list_row.dart';
 import 'package:crypto_app/widgets/responsive_layout.dart';
 import 'package:crypto_app/widgets/state_views.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'coin_detail_screen.dart';
 
@@ -59,8 +59,9 @@ class FavoritesCryptoApp extends StatelessWidget {
                           title: 'Your Watchlist Is Empty',
                           subtitle:
                               'Star any cryptocurrency from Overview or Markets to monitor its price and 7-day trend here.',
-                          actionLabel:
-                              onExploreMarkets != null ? 'Explore Markets' : null,
+                          actionLabel: onExploreMarkets != null
+                              ? 'Explore Markets'
+                              : null,
                           onAction: onExploreMarkets,
                         )
                       : ResponsiveContainer(

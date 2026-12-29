@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shimmer/shimmer.dart';
 import '../theme/app_theme.dart';
 
@@ -7,11 +7,7 @@ class _ShimmerBox extends StatelessWidget {
   final double height;
   final double radius;
 
-  const _ShimmerBox({
-    this.width,
-    required this.height,
-    this.radius = 8,
-  });
+  const _ShimmerBox({this.width, required this.height, this.radius = 8});
 
   @override
   Widget build(BuildContext context) {
@@ -50,7 +46,8 @@ class DashboardSkeleton extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               itemCount: 4,
               separatorBuilder: (_, _) => const SizedBox(width: 12),
-              itemBuilder: (_, _) => const _ShimmerBox(width: 156, height: 138, radius: 18),
+              itemBuilder: (_, _) =>
+                  const _ShimmerBox(width: 156, height: 138, radius: 18),
             ),
           ),
           const SizedBox(height: 24),

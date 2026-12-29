@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum ScreenSize { mobile, tablet, desktop }
 
@@ -12,9 +12,12 @@ class ResponsiveBreakpoints {
     return ScreenSize.mobile;
   }
 
-  static bool isMobile(BuildContext context) => of(context) == ScreenSize.mobile;
-  static bool isTablet(BuildContext context) => of(context) == ScreenSize.tablet;
-  static bool isDesktop(BuildContext context) => of(context) == ScreenSize.desktop;
+  static bool isMobile(BuildContext context) =>
+      of(context) == ScreenSize.mobile;
+  static bool isTablet(BuildContext context) =>
+      of(context) == ScreenSize.tablet;
+  static bool isDesktop(BuildContext context) =>
+      of(context) == ScreenSize.desktop;
 }
 
 /// Centers content on wide viewports with consistent horizontal padding.

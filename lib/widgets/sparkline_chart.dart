@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 
 /// Minimalist 7-day sparkline chart powered by fl_chart.
@@ -41,7 +41,9 @@ class SparklineChart extends StatelessWidget {
     }
 
     final range = maxVal - minVal;
-    final padding = range == 0 ? (minVal == 0 ? 1.0 : minVal * 0.02) : range * 0.12;
+    final padding = range == 0
+        ? (minVal == 0 ? 1.0 : minVal * 0.02)
+        : range * 0.12;
     final lineColor = isPositive ? AppColors.positive : AppColors.negative;
 
     final spots = <FlSpot>[

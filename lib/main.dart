@@ -2,7 +2,7 @@ import 'package:crypto_app/providers/favorites_provider.dart';
 import 'package:crypto_app/providers/market_provider.dart';
 import 'package:crypto_app/screens/main_screen.dart';
 import 'package:crypto_app/theme/app_theme.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 

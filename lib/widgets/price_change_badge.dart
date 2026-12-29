@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../theme/app_theme.dart';
 import '../utils/formatters.dart';
 
@@ -17,7 +17,9 @@ class PriceChangeBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final isPositive = percentChange >= 0;
     final color = isPositive ? AppColors.positive : AppColors.negative;
-    final bgColor = isPositive ? AppColors.positiveSoft : AppColors.negativeSoft;
+    final bgColor = isPositive
+        ? AppColors.positiveSoft
+        : AppColors.negativeSoft;
 
     return Container(
       padding: EdgeInsets.symmetric(
@@ -32,7 +34,9 @@ class PriceChangeBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(
-            isPositive ? Icons.arrow_drop_up_rounded : Icons.arrow_drop_down_rounded,
+            isPositive
+                ? Icons.arrow_drop_up_rounded
+                : Icons.arrow_drop_down_rounded,
             color: color,
             size: compact ? 15 : 17,
           ),

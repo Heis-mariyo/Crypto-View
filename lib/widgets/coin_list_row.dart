@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/crypto_models.dart';
 import '../providers/favorites_provider.dart';
@@ -55,11 +55,7 @@ class CoinListRow extends StatelessWidget {
                 ),
                 const SizedBox(width: 6),
               ],
-              CoinAvatar(
-                symbol: coin.symbol,
-                imageUrl: coin.image,
-                size: 38,
-              ),
+              CoinAvatar(symbol: coin.symbol, imageUrl: coin.image, size: 38),
               const SizedBox(width: 12),
               Expanded(
                 flex: 3,
@@ -154,7 +150,9 @@ class CoinListRow extends StatelessWidget {
                   final isFav = favorites.isFavorite(coin);
                   return IconButton(
                     onPressed: () => favorites.toggleFavorite(coin),
-                    tooltip: isFav ? 'Remove from Watchlist' : 'Add to Watchlist',
+                    tooltip: isFav
+                        ? 'Remove from Watchlist'
+                        : 'Add to Watchlist',
                     visualDensity: VisualDensity.compact,
                     icon: Icon(
                       isFav ? Icons.star_rounded : Icons.star_outline_rounded,

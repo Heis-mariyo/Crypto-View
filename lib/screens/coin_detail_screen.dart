@@ -1,5 +1,5 @@
 import 'package:fl_chart/fl_chart.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../effects/loading_skeleton.dart';
 import '../models/crypto_models.dart';
@@ -80,8 +80,9 @@ class _CoinDetailScreenState extends State<CoinDetailScreen> {
   Widget build(BuildContext context) {
     final isDesktop = ResponsiveBreakpoints.isDesktop(context);
     final activePrice = _scrubbedPoint?.price ?? _coin.price;
-    final activeChange =
-        _points.length >= 2 ? _rangePercentChange : _coin.percentChange24h;
+    final activeChange = _points.length >= 2
+        ? _rangePercentChange
+        : _coin.percentChange24h;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -160,10 +161,8 @@ class _CoinDetailScreenState extends State<CoinDetailScreen> {
                             isLoading: _isLoadingChart,
                             errorMessage: _chartError,
                             onSelectRange: (r) => _loadChart(r),
-                            onRetry: () => _loadChart(
-                              _selectedRange,
-                              forceRefresh: true,
-                            ),
+                            onRetry: () =>
+                                _loadChart(_selectedRange, forceRefresh: true),
                             onScrub: (pt) {
                               setState(() => _scrubbedPoint = pt);
                             },
@@ -256,8 +255,9 @@ class _DetailTopBar extends StatelessWidget {
               onPressed: () => favorites.toggleFavorite(coin),
               tooltip: isFav ? 'Remove from Watchlist' : 'Add to Watchlist',
               style: IconButton.styleFrom(
-                backgroundColor:
-                    isFav ? AppColors.accentSoft : AppColors.surface,
+                backgroundColor: isFav
+                    ? AppColors.accentSoft
+                    : AppColors.surface,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                   side: BorderSide(
@@ -351,15 +351,9 @@ class _ChartCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _TimeRangeSelector(
-            selected: selectedRange,
-            onSelect: onSelectRange,
-          ),
+          _TimeRangeSelector(selected: selectedRange, onSelect: onSelectRange),
           const SizedBox(height: 18),
-          SizedBox(
-            height: 240,
-            child: _buildChartContent(),
-          ),
+          SizedBox(height: 240, child: _buildChartContent()),
         ],
       ),
     );
@@ -447,8 +441,12 @@ class _ChartCard extends StatelessWidget {
         ),
         borderData: FlBorderData(show: false),
         titlesData: FlTitlesData(
-          topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-          rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+          topTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
+          rightTitles: const AxisTitles(
+            sideTitles: SideTitles(showTitles: false),
+          ),
           leftTitles: AxisTitles(
             sideTitles: SideTitles(
               showTitles: true,
@@ -509,9 +507,9 @@ class _ChartCard extends StatelessWidget {
               return;
             }
             final idx = response.lineBarSpots!.first.x.round().clamp(
-                  0,
-                  points.length - 1,
-                );
+              0,
+              points.length - 1,
+            );
             onScrub(points[idx]);
           },
           getTouchedSpotIndicator: (barData, spotIndexes) {
@@ -591,10 +589,7 @@ class _TimeRangeSelector extends StatelessWidget {
   final TimeRange selected;
   final ValueChanged<TimeRange> onSelect;
 
-  const _TimeRangeSelector({
-    required this.selected,
-    required this.onSelect,
-  });
+  const _TimeRangeSelector({required this.selected, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -649,14 +644,8 @@ class _StatisticsSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stats = [
-      (
-        'Market Cap',
-        CryptoFormatters.formatCompactUsd(coin.marketCap),
-      ),
-      (
-        '24h Volume',
-        CryptoFormatters.formatCompactUsd(coin.volume24h),
-      ),
+      ('Market Cap', CryptoFormatters.formatCompactUsd(coin.marketCap)),
+      ('24h Volume', CryptoFormatters.formatCompactUsd(coin.volume24h)),
       (
         '24h High',
         coin.high24h != null
@@ -665,9 +654,7 @@ class _StatisticsSection extends StatelessWidget {
       ),
       (
         '24h Low',
-        coin.low24h != null
-            ? CryptoFormatters.formatPrice(coin.low24h!)
-            : '--',
+        coin.low24h != null ? CryptoFormatters.formatPrice(coin.low24h!) : '--',
       ),
       (
         'Circulating Supply',

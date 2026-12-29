@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import '../models/crypto_models.dart';
 import '../services/crypto_api_service.dart';
 
 /// Shared market state for Dashboard and Markets screens.
 class MarketProvider extends ChangeNotifier {
   MarketProvider({CryptoApiService? apiService})
-      : _api = apiService ?? CryptoApiService();
+    : _api = apiService ?? CryptoApiService();
 
   final CryptoApiService _api;
 

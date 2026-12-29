@@ -6,12 +6,12 @@ import 'package:crypto_app/screens/coin_detail_screen.dart';
 import 'package:crypto_app/screens/main_screen.dart';
 import 'package:crypto_app/theme/app_theme.dart';
 import 'package:crypto_app/utils/formatters.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 
 void main() {
-  testWidgets('CryptoApp renders Midnight Blue shell and floating nav', (
+  testWidgets('CryptoApp renders Midnight Blue shell and sliding floating nav', (
     WidgetTester tester,
   ) async {
     await tester.pumpWidget(const CryptoApp());
@@ -20,6 +20,15 @@ void main() {
     expect(find.text('Overview'), findsOneWidget);
     expect(find.text('Markets'), findsOneWidget);
     expect(find.text('Watchlist'), findsOneWidget);
+
+    // Only the active tab (Overview) has opacity 1.0 for its icon initially.
+    await tester.tap(find.text('Markets'));
+    await tester.pumpAndSettle();
+    expect(find.text('Markets'), findsOneWidget);
+
+    await tester.tap(find.text('Watchlist'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your Watchlist Is Empty'), findsOneWidget);
   });
 
   test('FavoritesProvider toggles and syncs coins by id/symbol', () {

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../effects/loading_skeleton.dart';
 import '../models/crypto_models.dart';
@@ -45,9 +45,11 @@ class _HomeCryptoAppState extends State<HomeCryptoApp> {
     Iterable<CryptoCoin> result = input;
 
     if (_searchQuery.isNotEmpty) {
-      result = result.where((c) =>
-          c.symbol.toLowerCase().contains(_searchQuery) ||
-          c.name.toLowerCase().contains(_searchQuery));
+      result = result.where(
+        (c) =>
+            c.symbol.toLowerCase().contains(_searchQuery) ||
+            c.name.toLowerCase().contains(_searchQuery),
+      );
     }
 
     switch (_filter) {
@@ -113,7 +115,9 @@ class _HomeCryptoAppState extends State<HomeCryptoApp> {
                         controller: _searchController,
                         query: _searchQuery,
                         onChanged: (val) {
-                          setState(() => _searchQuery = val.trim().toLowerCase());
+                          setState(
+                            () => _searchQuery = val.trim().toLowerCase(),
+                          );
                         },
                         onClear: () {
                           _searchController.clear();
@@ -129,14 +133,13 @@ class _HomeCryptoAppState extends State<HomeCryptoApp> {
                         onSortChanged: _onSortSelected,
                       ),
                       const SizedBox(height: 8),
-                      if (ResponsiveBreakpoints.of(context) != ScreenSize.mobile)
+                      if (ResponsiveBreakpoints.of(context) !=
+                          ScreenSize.mobile)
                         const _DesktopTableHeader(),
                     ],
                   ),
                 ),
-                Expanded(
-                  child: _buildBody(market, filteredCoins),
-                ),
+                Expanded(child: _buildBody(market, filteredCoins)),
               ],
             );
           },
@@ -151,10 +154,7 @@ class _HomeCryptoAppState extends State<HomeCryptoApp> {
     }
 
     if (market.errorMessage != null && market.coins.isEmpty) {
-      return ErrorStateView(
-        message: market.errorMessage!,
-        onRetry: _refresh,
-      );
+      return ErrorStateView(message: market.errorMessage!, onRetry: _refresh);
     }
 
     if (filteredCoins.isEmpty) {
@@ -316,7 +316,10 @@ class _SearchField extends StatelessWidget {
                 ),
                 onPressed: onClear,
               ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 13,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: AppColors.border),
@@ -374,7 +377,11 @@ class _FilterAndSortBar extends StatelessWidget {
             onTap: () => onFilterChanged(_MarketFilter.losers),
           ),
           const SizedBox(width: 14),
-          Container(width: 1, margin: const EdgeInsets.symmetric(vertical: 6), color: AppColors.divider),
+          Container(
+            width: 1,
+            margin: const EdgeInsets.symmetric(vertical: 6),
+            color: AppColors.divider,
+          ),
           const SizedBox(width: 14),
           for (final field in MarketSortField.values) ...[
             _SortPill(
@@ -462,7 +469,9 @@ class _SortPill extends StatelessWidget {
             Text(
               label,
               style: TextStyle(
-                color: selected ? AppColors.textPrimary : AppColors.textSecondary,
+                color: selected
+                    ? AppColors.textPrimary
+                    : AppColors.textSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -504,24 +513,40 @@ class _DesktopTableHeader extends StatelessWidget {
           ),
           const SizedBox(
             width: 84,
-            child: Text('7D TREND', textAlign: TextAlign.center, style: AppTypography.micro),
+            child: Text(
+              '7D TREND',
+              textAlign: TextAlign.center,
+              style: AppTypography.micro,
+            ),
           ),
           const SizedBox(width: 16),
           const Expanded(
             flex: 2,
-            child: Text('MARKET CAP', textAlign: TextAlign.right, style: AppTypography.micro),
+            child: Text(
+              'MARKET CAP',
+              textAlign: TextAlign.right,
+              style: AppTypography.micro,
+            ),
           ),
           if (isDesktop) ...[
             const SizedBox(width: 16),
             const Expanded(
               flex: 2,
-              child: Text('24H VOLUME', textAlign: TextAlign.right, style: AppTypography.micro),
+              child: Text(
+                '24H VOLUME',
+                textAlign: TextAlign.right,
+                style: AppTypography.micro,
+              ),
             ),
           ],
           const SizedBox(width: 14),
           const Expanded(
             flex: 2,
-            child: Text('PRICE / 24H', textAlign: TextAlign.right, style: AppTypography.micro),
+            child: Text(
+              'PRICE / 24H',
+              textAlign: TextAlign.right,
+              style: AppTypography.micro,
+            ),
           ),
         ],
       ),

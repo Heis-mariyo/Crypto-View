@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../effects/loading_skeleton.dart';
 import '../models/crypto_models.dart';
@@ -17,10 +17,7 @@ import 'coin_detail_screen.dart';
 class DashboardScreen extends StatefulWidget {
   final VoidCallback onOpenMarkets;
 
-  const DashboardScreen({
-    super.key,
-    required this.onOpenMarkets,
-  });
+  const DashboardScreen({super.key, required this.onOpenMarkets});
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -224,10 +221,7 @@ class _DashboardHeader extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text('Crypto View', style: AppTypography.headline),
-                Text(
-                  'Live Market Intelligence',
-                  style: AppTypography.caption,
-                ),
+                Text('Live Market Intelligence', style: AppTypography.caption),
               ],
             ),
           ),
@@ -302,10 +296,7 @@ class _MarketOverviewBand extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Text(
-            cap,
-            style: AppTypography.displayPrice.copyWith(fontSize: 28),
-          ),
+          Text(cap, style: AppTypography.displayPrice.copyWith(fontSize: 28)),
           const SizedBox(height: 16),
           const Divider(height: 1, color: AppColors.divider),
           const SizedBox(height: 14),
@@ -364,10 +355,7 @@ class _FeaturedAssetCard extends StatelessWidget {
   final CryptoCoin coin;
   final VoidCallback onTap;
 
-  const _FeaturedAssetCard({
-    required this.coin,
-    required this.onTap,
-  });
+  const _FeaturedAssetCard({required this.coin, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -496,10 +484,7 @@ class _TrendingSection extends StatelessWidget {
   final List<CryptoCoin> coins;
   final ValueChanged<CryptoCoin> onSelect;
 
-  const _TrendingSection({
-    required this.coins,
-    required this.onSelect,
-  });
+  const _TrendingSection({required this.coins, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
@@ -583,7 +568,9 @@ class _TrendingCard extends StatelessWidget {
                           coin.symbol,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: AppTypography.cardTitle.copyWith(fontSize: 13.5),
+                          style: AppTypography.cardTitle.copyWith(
+                            fontSize: 13.5,
+                          ),
                         ),
                         Text(
                           coin.name,
@@ -680,10 +667,7 @@ class _CategorySelector extends StatelessWidget {
   final MarketCategory selected;
   final ValueChanged<MarketCategory> onSelected;
 
-  const _CategorySelector({
-    required this.selected,
-    required this.onSelected,
-  });
+  const _CategorySelector({required this.selected, required this.onSelected});
 
   @override
   Widget build(BuildContext context) {
@@ -727,11 +711,7 @@ class _CategoryList extends StatelessWidget {
   final List<CryptoCoin> coins;
   final ValueChanged<CryptoCoin> onSelect;
 
-  const _CategoryList({
-    super.key,
-    required this.coins,
-    required this.onSelect,
-  });
+  const _CategoryList({super.key, required this.coins, required this.onSelect});
 
   @override
   Widget build(BuildContext context) {
